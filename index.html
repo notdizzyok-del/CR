@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html>
+
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSFiddle vbxfcsgw</title>
+
+  <style>
+    
+  </style>
+
+  
+</head>
+<body>
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Clash Royale Tracker</title>
+<style>
+body { font-family: Arial, sans-serif; background: #222; color: #fff; padding: 20px; }
+h1, h2 { margin: 5px 0; }
+.section { margin-top: 20px; padding: 10px; background: #333; border-radius: 8px; }
+.cards { display: flex; flex-wrap: wrap; gap: 6px; }
+.card { padding: 5px 10px; background: #444; border-radius: 6px; cursor: pointer; }
+.card:hover { background: #666; }
+.search input { padding: 6px; width: 80%; max-width: 400px; border-radius: 6px; border: none; }
+button { padding: 6px 12px; margin: 5px; cursor: pointer; border-radius: 6px; }
+#topControls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<h1>Clash Royale Opponent Tracker</h1>
+
+<div class="section" id="topControls">
+  <button onclick="startMatch()">Start Match</button>
+  <button onclick="finishMatch()">Finished Match</button>
+  <span>Wins: <span id="wins">0</span></span> 
+  <span>Losses: <span id="losses">0</span></span>
+  <div>Match Time: <span id="matchTime">00:00</span></div>
+  <div>Next Elixir Tick In: <span id="elixirTick">2.8s</span></div>
+  <div id="elixirBoost"></div>
+</div>
+
+<div class="section">
+  <div>Elixir: <span id="elixirDisplay">5</span></div>
+</div>
+
+<div class="section">
+  <div>Predicted Hand (4 cards):</div>
+  <div id="handDisplay" class="cards"></div>
+  <div>Next card in hand:</div>
+  <div id="nextCardDisplay" class="cards"></div>
+</div>
+
+<div class="section">
+  <h2>Opponent Deck (Click to play)</h2>
+  <div id="deckDisplay" class="cards"></div>
+</div>
+
+<div class="section search">
+  <input type="text" placeholder="Search cards..." id="searchInput" oninput="renderPool()">
+</div>
+
+<div class="section">
+  <h2>All Cards</h2>
+  <div id="cardPool" class="cards"></div>
+</div>
+
+<script>
+const cards = [
+  {name:"Skeletons", elixir:1},{name:"Ice Spirit", elixir:1},{name:"Fire Spirit", elixir:1},{name:"Electro Spirit", elixir:1},{name:"Heal Spirit", elixir:1},
+  {name:"Goblins", elixir:2},{name:"Bomber", elixir:2},{name:"Spear Goblins", elixir:2},{name:"Ice Golem", elixir:2},{name:"Bats", elixir:2},{name:"Wall Breakers", elixir:2},
+  {name:"Suspicious Bush", elixir:2},{name:"Berserker", elixir:2},{name:"Knight", elixir:3},{name:"Archers", elixir:3},{name:"Minions", elixir:3},{name:"Skeleton Army", elixir:3},
+  {name:"Ice Wizard", elixir:3},{name:"Guards", elixir:3},{name:"Princess", elixir:3},{name:"Miner", elixir:3},{name:"Mega Minion", elixir:3},{name:"Dart Goblin", elixir:3},
+  {name:"Goblin Gang", elixir:3},{name:"Bandit", elixir:3},{name:"Royal Ghost", elixir:3},{name:"Skeleton Barrel", elixir:3},{name:"Fisherman", elixir:3},{name:"Firecracker", elixir:3},
+  {name:"Elixir Golem", elixir:3},{name:"Little Prince", elixir:3},{name:"Goblin Machine", elixir:3},{name:"Valkyrie", elixir:4},{name:"Musketeer", elixir:4},{name:"Baby Dragon", elixir:4},
+  {name:"Mini PEKKA", elixir:4},{name:"Hog Rider", elixir:4},{name:"Dark Prince", elixir:4},{name:"Lumberjack", elixir:4},{name:"Battle Ram", elixir:4},{name:"Inferno Dragon", elixir:4},
+  {name:"Electro Wizard", elixir:4},{name:"Hunter", elixir:4},{name:"Night Witch", elixir:4},{name:"Zappies", elixir:4},{name:"Flying Machine", elixir:4},{name:"Magic Archer", elixir:4},
+  {name:"Mighty Miner", elixir:4},{name:"Battle Healer", elixir:4},{name:"Skeleton King", elixir:4},{name:"Golden Knight", elixir:4},{name:"Skeleton Dragons", elixir:4},{name:"Mother Witch", elixir:4},
+  {name:"Phoenix", elixir:4},{name:"Goblin Demolisher", elixir:4},{name:"Rune Giant", elixir:4},{name:"Giant", elixir:5},{name:"Balloon", elixir:5},{name:"Witch", elixir:5},{name:"Barbarians", elixir:5},
+  {name:"Prince", elixir:5},{name:"Wizard", elixir:5},{name:"Minion Horde", elixir:5},{name:"Bowler", elixir:5},{name:"Executioner", elixir:5},{name:"Ram Rider", elixir:5},{name:"Rascals", elixir:5},
+  {name:"Cannon Cart", elixir:5},{name:"Royal Hogs", elixir:5},{name:"Electro Dragon", elixir:5},{name:"Archer Queen", elixir:5},{name:"Monk", elixir:5},{name:"Goblinstein", elixir:5},{name:"Giant Skeleton", elixir:6},
+  {name:"Royal Giant", elixir:6},{name:"Sparky", elixir:6},{name:"Elite Barbarians", elixir:6},{name:"Goblin Giant", elixir:6},{name:"Boss Bandit", elixir:6},{name:"Spirit Empress", elixir:6},
+  {name:"PEKKA", elixir:7},{name:"Lava Hound", elixir:7},{name:"Royal Recruits", elixir:7},{name:"Mega Knight", elixir:7},{name:"Electro Giant", elixir:7},{name:"Golem", elixir:8},{name:"Three Musketeers", elixir:9},
+  {name:"Cannon", elixir:3},{name:"Tombstone", elixir:3},{name:"Mortar", elixir:4},{name:"Bomb Tower", elixir:4},{name:"Tesla", elixir:4},{name:"Furnace", elixir:4},{name:"Goblin Cage", elixir:4},
+  {name:"Goblin Drill", elixir:4},{name:"Goblin Hut", elixir:5},{name:"Inferno Tower", elixir:5},{name:"Elixir Collector", elixir:6},{name:"X-Bow", elixir:6},{name:"Barbarian Hut", elixir:7},
+  {name:"Mirror", elixir:null},{name:"Rage", elixir:2},{name:"Zap", elixir:2},{name:"The Log", elixir:2},{name:"Barbarian Barrel", elixir:2},{name:"Giant Snowball", elixir:2},{name:"Goblin Curse", elixir:2},
+  {name:"Arrows", elixir:3},{name:"Goblin Barrel", elixir:3},{name:"Tornado", elixir:3},{name:"Clone", elixir:3},{name:"Earthquake", elixir:3},{name:"Royal Delivery", elixir:3},{name:"Void", elixir:3},
+  {name:"Vines", elixir:3},{name:"Fireball", elixir:4},{name:"Freeze", elixir:4},{name:"Poison", elixir:4},{name:"Graveyard", elixir:5},{name:"Rocket", elixir:6},{name:"Lightning", elixir:6}
+];
+
+let deck=[], hand=[], drawPile=[], elixir=5, wins=0, losses=0;
+let matchSeconds=0, matchInterval, elixirInterval, elixirTick=2.8, nextElixirTickTime=elixirTick*1000;
+let lastPlayedCard = null;
+
+const cardPoolDiv = document.getElementById("cardPool");
+const deckDiv = document.getElementById("deckDisplay");
+const handDiv = document.getElementById("handDisplay");
+const nextCardDiv = document.getElementById("nextCardDisplay");
+const elixirDisplayEl = document.getElementById("elixirDisplay");
+const matchTimeDisplay = document.getElementById("matchTime");
+const elixirTickDisplay = document.getElementById("elixirTick");
+const elixirBoostDisplay = document.getElementById("elixirBoost");
+
+// Render card pool with search
+function renderPool(){
+  const filter = document.getElementById("searchInput").value.toLowerCase();
+  cardPoolDiv.innerHTML="";
+  if(deck.length>=8) return;
+  cards.filter(c=>!deck.includes(c) && c.name.toLowerCase().includes(filter)).forEach(c=>{
+    const el = document.createElement("div");
+    el.className="card";
+    el.textContent=`${c.name} (${c.elixir ?? "?"})`;
+    el.onclick=()=>addToDeck(c);
+    cardPoolDiv.appendChild(el);
+  });
+}
+
+// Add to deck
+function addToDeck(card){
+  if(deck.length>=8) return;
+  deck.push(card);
+  renderDeck();
+  renderPool();
+  if(deck.length===8) initHand();
+}
+
+// Render deck
+function renderDeck(){
+  deckDiv.innerHTML="";
+  deck.forEach(c=>{
+    const el=document.createElement("div");
+    el.className="card";
+    el.textContent=`${c.name} (${c.elixir ?? "?"})`;
+    el.onclick=()=>playCard(c);
+    deckDiv.appendChild(el);
+  });
+}
+
+// Initialize hand
+function initHand(){
+  hand=deck.slice(0,4);
+  drawPile=deck.slice(4);
+  renderHand();
+}
+
+// Render hand
+function renderHand(){
+  handDiv.innerHTML="";
+  nextCardDiv.innerHTML="";
+  hand.forEach(c=>{
+    const el=document.createElement("div");
+    el.className="card";
+    el.textContent=`${c.name} (${c.elixir ?? "?"})`;
+    el.onclick=()=>playCard(c);
+    handDiv.appendChild(el);
+  });
+  if(drawPile.length>0){
+    const next = drawPile[0];
+    const el = document.createElement("div");
+    el.className="card";
+    el.textContent=`${next.name} (${next.elixir ?? "?"})`;
+    nextCardDiv.appendChild(el);
+  }
+  elixirDisplayEl.textContent=Math.floor(elixir);
+}
+
+// Play card with elixir restrictions & Mirror handling
+function playCard(card){
+  if(card.name==="Mirror"){
+    if(!lastPlayedCard){ alert("No card has been played yet to mirror!"); return; }
+    const cost=(lastPlayedCard.elixir??0)+1;
+    if(elixir<cost){ alert("Not enough elixir to play Mirror!"); return; }
+    elixir-=cost;
+    const mirrored={...lastPlayedCard};
+    drawPile.push(mirrored);
+    lastPlayedCard=mirrored;
+    renderHand();
+    return;
+  }
+  const cost=card.elixir??0;
+  if(elixir<cost){ alert("Not enough elixir!"); return; }
+  elixir-=cost;
+  hand=hand.filter(c=>c!==card);
+  drawPile.push(card);
+  if(drawPile.length>0) hand.push(drawPile.shift());
+  lastPlayedCard=card;
+  renderHand();
+}
+
+// Start match
+function startMatch(){
+  clearInterval(matchInterval);
+  clearInterval(elixirInterval);
+  matchSeconds=0;
+  elixir=5;
+  elixirTick=2.8;
+  nextElixirTickTime=elixirTick*1000;
+  elixirDisplayEl.textContent=elixir;
+  elixirBoostDisplay.textContent="";
+  renderHand();
+
+  matchInterval=setInterval(()=>{
+    matchSeconds++;
+    const min=Math.floor(matchSeconds/60).toString().padStart(2,'0');
+    const sec=(matchSeconds%60).toString().padStart(2,'0');
+    matchTimeDisplay.textContent=`${min}:${sec}`;
+    if(matchSeconds===60){ elixirBoostDisplay.textContent="2x Elixir!"; elixirTick=1.4; nextElixirTickTime=elixirTick*1000; }
+    if(matchSeconds===120){ elixirBoostDisplay.textContent="3x Elixir!"; elixirTick=0.933; nextElixirTickTime=elixirTick*1000; }
+  },1000);
+
+  elixirInterval=setInterval(()=>{
+    nextElixirTickTime-=100;
+    if(nextElixirTickTime<=0){ elixir=Math.min(10,elixir+1); elixirDisplayEl.textContent=Math.floor(elixir); nextElixirTickTime=elixirTick*1000; }
+    elixirTickDisplay.textContent=(nextElixirTickTime/1000).toFixed(1)+'s';
+  },100);
+}
+
+// Finish match
+function finishMatch(){
+  clearInterval(matchInterval);
+  clearInterval(elixirInterval);
+  const result=prompt("Did you win or lose? Type 'won' or 'loss'");
+  if(result?.toLowerCase()==="won") wins++;
+  else if(result?.toLowerCase()==="loss") losses++;
+  document.getElementById("wins").textContent=wins;
+  document.getElementById("losses").textContent=losses;
+  deck=[], hand=[], drawPile=[], elixir=5;
+  lastPlayedCard=null;
+  renderDeck();
+  renderHand();
+  renderPool();
+  document.getElementById("searchInput").value="";
+  matchTimeDisplay.textContent="00:00";
+  elixirTickDisplay.textContent="2.8s";
+  elixirBoostDisplay.textContent="";
+}
+
+// Initial render
+renderPool();
+renderDeck();
+</script>
+</body>
+</html>
+
+
+  <script>
+    
+  </script>
+</body>
+</html>
